@@ -3,11 +3,11 @@ from database import Base, engine
 import model
 from sqlalchemy.orm import Session
 from database import get_db
-from schemas import TodoUpdate,TodoCreate
+from schemas import TodoUpdate,TodoCreate,CategoriyAdd,CategoriyUpdate
 
 
 app = FastAPI()
-# Base.metadata.create_all(bind=engine)
+Base.metadata.create_all(bind=engine)
 
 
 @app.get('/book/{todo__id}',summary="Kitap bilgisini getir",tags=["Kitap İşlemleri"],description='Veritabanında bulunan bir adet kitabın bilgisini getiriri.')
@@ -25,7 +25,10 @@ def get_todos(db:Session = Depends(get_db)):
 @app.post("/book-add",tags=["Kitap İşlemleri"],summary='Kitap ekle',description='Veritabanına yeni bir kitap ekle')
 def create_todo(todo: TodoCreate, db: Session = Depends(get_db)):
 
-    new_todo = model.Todo(title=todo.title,description=todo.description,completed=todo.completed)
+    new_todo = model.Todo(title=todo.title,
+                          description=todo.description,
+                          completed=todo.completed,
+                          category_id=todo.category_id)
 
     db.add(new_todo)
     db.commit()
@@ -50,6 +53,9 @@ def book_update(todo_id:int,todo:TodoUpdate,db:Session=Depends(get_db)):
     if todo.completed is not None:
         book.completed=todo.completed
 
+    if todo.category_id is not None:
+        book.category_id=todo.category_id
+
     db.commit()
     db.refresh(book)
 
@@ -66,3 +72,57 @@ def book_delete(todo_id:int,db:Session=Depends(get_db)):
     db.delete(book)
     db.commit ()
     return {"message":"Book delete successful"}
+
+
+
+@app.post('/category-add',tags=["Kitap Kategori İşlemleri"],summary='Kategori Ekle',description='Yeni bir kategori eklemek için kullanılır')
+def category_add(category: CategoriyAdd, db: Session = Depends(get_db)):
+    new_category=model.Category(name=category.name)
+    db.add(new_category)
+    db.commit()
+    db.refresh(new_category)
+
+    return new_category
+
+@app.get('/category-all/',tags=['Kitap Kategori İşlemleri'],summary='Bütün kategoriler',description='Bütün kategori bilgilerini getirir')
+def categori_get(db:Session = Depends(get_db)):
+    category_all=db.query(model.Category).all()
+    return category_all
+
+
+@app.get("/category/{id}",tags=['Kitap Kategori İşlemleri'],summary='Kitap kategori detayları',description='Kitap tekli bilgileri getirme')
+def category(id:int,db:Session=Depends(get_db)):
+    book_get=db.query(model.Category).filter(model.Category.id==id).first()
+    return book_get
+
+@app.delete("/category-delete/{id}",tags=['Kitap Kategori İşlemleri'],summary='Kitap kategori sil',description='Kitap kategorisi sil')
+def category(id:int,db:Session=Depends(get_db)):
+    book_get=db.query(model.Category).filter(model.Category.id==id).first()
+
+    if book_get is None:
+        return {'message':'category not found'}
+    
+    db.delete(book_get)
+    db.commit()
+
+    return {"message":"Book Category delete successful"}
+
+@app.patch("/category-update/{category_id}",tags=['Kitap Kategori İşlemleri'],summary="Kitap kategorisi güncelleme",description="Kitap kategorilerini güncellemek için kullanılır")
+def category_update(
+    category_id: int,
+    category: CategoriyUpdate,
+    db: Session = Depends(get_db)
+):
+    book_update = db.query(model.Category).filter(
+        model.Category.id == category_id
+    ).first()
+
+    if book_update is None:
+        return {"message": "Category not found"}
+
+    book_update.name = category.name
+
+    db.commit()
+    db.refresh(book_update)
+
+    return book_update
