@@ -3,20 +3,19 @@ from database import Base, engine
 import model
 from sqlalchemy.orm import Session
 from database import get_db
-from schemas import TodoUpdate,TodoCreate,CategoriyAdd,CategoriyUpdate
-
+from schemas import TodoUpdate, TodoCreate, CategoriyAdd, CategoriyUpdate, TodoResponse
 
 app = FastAPI()
 Base.metadata.create_all(bind=engine)
 
 
-@app.get('/book/{todo__id}',summary="Kitap bilgisini getir",tags=["Kitap İşlemleri"],description='Veritabanında bulunan bir adet kitabın bilgisini getiriri.')
-def book_all(todo__id:int,db:Session = Depends(get_db)):
+@app.get("/book/{todo__id}", response_model=TodoResponse,summary='Kitap bilgileri tekli getir',description='kitap bilgilerini tekli bir şekild almak için kullanılır',tags=['Kitap İşlemleri'])
+def book_id(todo__id:int,db:Session = Depends(get_db)):
     books=db.query(model.Todo).filter(model.Todo.id==todo__id).first()
     return books
 
 
-@app.get("/book-all",summary="Kitapları Listele",description="Veritabanında bulunan tüm kitap kayıtlarını getirir.",tags=["Kitap İşlemleri"])
+@app.get("/book-all",response_model=list[TodoResponse],summary="Kitapları Listele",description="Veritabanında bulunan tüm kitap kayıtlarını getirir.",tags=["Kitap İşlemleri"])
 def get_todos(db:Session = Depends(get_db)):
     todos=db.query(model.Todo).all()
     return todos
@@ -84,7 +83,7 @@ def category_add(category: CategoriyAdd, db: Session = Depends(get_db)):
 
     return new_category
 
-@app.get('/category-all/',tags=['Kitap Kategori İşlemleri'],summary='Bütün kategoriler',description='Bütün kategori bilgilerini getirir')
+@app.get('/category-all',tags=['Kitap Kategori İşlemleri'],summary='Bütün kategoriler',description='Bütün kategori bilgilerini getirir')
 def categori_get(db:Session = Depends(get_db)):
     category_all=db.query(model.Category).all()
     return category_all
@@ -126,3 +125,15 @@ def category_update(
     db.refresh(book_update)
 
     return book_update
+
+@app.get("/category/{category_id}/book")
+def category_book(category_id: int, db: Session = Depends(get_db)):
+
+    category = db.query(model.Category).filter(
+        model.Category.id == category_id
+    ).first()
+
+    if category is None:
+        return {"message": "Category not found"}
+
+    return category.books

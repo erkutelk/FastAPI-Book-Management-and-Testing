@@ -1,6 +1,6 @@
-from sqlalchemy import Column,Integer,String,Boolean,ForeignKey
 from database import Base
-
+from sqlalchemy import Column, Integer, String, Boolean, ForeignKey
+from sqlalchemy.orm import relationship
 class Todo(Base):
     __tablename__ = "todos"
 
@@ -9,8 +9,11 @@ class Todo(Base):
     description = Column(String(500))
     completed = Column(Boolean, default=False)
     category_id=Column(Integer,ForeignKey("categories.id"))
+    category = relationship("Category", back_populates="books")
+
 
 class Category(Base):
     __tablename__="categories"
     id=Column(Integer,primary_key=True)
     name=Column(String,nullable=False)
+    books = relationship("Todo", back_populates="category")
