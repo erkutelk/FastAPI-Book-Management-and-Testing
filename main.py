@@ -16,15 +16,24 @@ def book_id(todo__id:int,db:Session = Depends(get_db)):
 
 
 @app.get("/book-all", response_model=list[TodoResponse],
-         summary="Kitapları Listele",
-         description="Veritabanında bulunan tüm kitap kayıtlarını getirir.",
+         summary="Kitapları Listele/ Arama Yap",
+         description="Veritabanında bulunan tüm kitap kayıtlarını getirir, arama yapmak için kullanılır",
          tags=["Kitap İşlemleri"])
-def get_all_books(db: Session = Depends(get_db)):
+def get_all_books(
+    search: str | None = Query(None),
+    db: Session = Depends(get_db)
+):
 
-    books = db.query(model.Todo).all()
+    query = db.query(model.Todo)
+
+    if search:
+        query = query.filter(
+            model.Todo.title.ilike(f"%{search}%")
+        )
+
+    books = query.all()
 
     return books
-
 @app.post("/book-add",tags=["Kitap İşlemleri"],summary='Kitap ekle',description='Veritabanına yeni bir kitap ekle',response_model=TodoResponse)
 def create_todo(todo: TodoCreate, db: Session = Depends(get_db)):
 
@@ -159,7 +168,7 @@ def author_add(author: AuthorAdd, db: Session = Depends(get_db)):
 
     return authorAdd
 
-@app.get('/author-all', tags=['Kitap Yazar İşlemleri'])
+@app.get('/author-all', tags=['Kitap Yazar İşlemleri'],summary="Kategorileri listele/ Arama yap")
 def get_all_authors(
     search: str | None = Query(None),
     db: Session = Depends(get_db)
@@ -175,7 +184,7 @@ def get_all_authors(
 
     return authors
 
-@app.get("/author/{author_id}/books",response_model=list[TodoResponse],tags=['Kitap Yazar İşlemleri']
+@app.get("/author/{author_id}/books",response_model=list[TodoResponse],tags=['Kitap Yazar İşlemleri'],summary='Kategoride olan bütün kitapları getir'
 )
 def author_books(author_id: int,db: Session = Depends(get_db)):
     books = db.query(model.Todo).filter(
@@ -229,7 +238,7 @@ def author_update(
 
     return books_update
 
-@app.delete('/author/delete/{id}')
+@app.delete('/author/delete/{id}',tags=['Kitap Yazar İşlemleri'])
 def author_delete(id: int, db: Session = Depends(get_db)):
     author = db.query(model.Author).filter(model.Author.id == id).first()
 
