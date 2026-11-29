@@ -60,8 +60,3 @@ class AuthorUpdate(BaseModel):
     surname:str
     isActive:bool
 
-class AuthorResponse(BaseModel):
-    name:str
-    surname:str
-    isActive:bool
-

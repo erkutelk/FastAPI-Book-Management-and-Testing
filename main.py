@@ -15,20 +15,15 @@ def book_id(todo__id:int,db:Session = Depends(get_db)):
     return books
 
 
-@app.get("/book-all",response_model=list[TodoResponse],summary="Kitapları Listele",description="Veritabanında bulunan tüm kitap kayıtlarını getirir.",tags=["Kitap İşlemleri"])
-@app.get("/book-all")
-def book_all(
-    search: str | None = Query(None),
-    db: Session = Depends(get_db)
-):
-    query = db.query(model.Todo)
+@app.get("/book-all", response_model=list[TodoResponse],
+         summary="Kitapları Listele",
+         description="Veritabanında bulunan tüm kitap kayıtlarını getirir.",
+         tags=["Kitap İşlemleri"])
+def get_all_books(db: Session = Depends(get_db)):
 
-    if search:
-        query = query.filter(
-            model.Todo.title.ilike(f"%{search}%")
-        )
+    books = db.query(model.Todo).all()
 
-    return query.all()
+    return books
 
 @app.post("/book-add",tags=["Kitap İşlemleri"],summary='Kitap ekle',description='Veritabanına yeni bir kitap ekle',response_model=TodoResponse)
 def create_todo(todo: TodoCreate, db: Session = Depends(get_db)):
@@ -180,17 +175,14 @@ def get_all_authors(
 
     return authors
 
-@app.get("/author/{author_id}/books")
-def author_books(
-    author_id: int,
-    db: Session = Depends(get_db)
-):
+@app.get("/author/{author_id}/books",response_model=list[TodoResponse],tags=['Kitap Yazar İşlemleri']
+)
+def author_books(author_id: int,db: Session = Depends(get_db)):
     books = db.query(model.Todo).filter(
         model.Todo.author_id == author_id
     ).all()
 
     return books
-
 
 
 
