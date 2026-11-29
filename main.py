@@ -21,13 +21,15 @@ def get_todos(db:Session = Depends(get_db)):
     return todos
 
 
-@app.post("/book-add",tags=["Kitap İşlemleri"],summary='Kitap ekle',description='Veritabanına yeni bir kitap ekle')
+@app.post("/book-add",tags=["Kitap İşlemleri"],summary='Kitap ekle',description='Veritabanına yeni bir kitap ekle',response_model=TodoResponse)
 def create_todo(todo: TodoCreate, db: Session = Depends(get_db)):
 
     new_todo = model.Todo(title=todo.title,
                           description=todo.description,
                           completed=todo.completed,
-                          category_id=todo.category_id)
+                          category_id=todo.category_id,
+                          author_id=todo.author_id,
+                          )
 
     db.add(new_todo)
     db.commit()
@@ -54,6 +56,9 @@ def book_update(todo_id:int,todo:TodoUpdate,db:Session=Depends(get_db)):
 
     if todo.category_id is not None:
         book.category_id=todo.category_id
+
+    if todo.author is not None:
+        book.author_id=todo.author_id
 
     db.commit()
     db.refresh(book)

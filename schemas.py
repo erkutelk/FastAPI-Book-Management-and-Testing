@@ -1,10 +1,20 @@
 
 from pydantic import BaseModel, ConfigDict
+
+
+class AuthorResponse(BaseModel):
+    id:int
+    name:str
+    surname:str
+    isActive:bool
+    model_config = ConfigDict(from_attributes=True)
+    
 class TodoCreate(BaseModel):
     title: str
     description: str
     completed: bool = False
     category_id:int |None = None
+    author_id:int|None = None
     # ------ Kullanıcının apiye verileri gönderirken nasıl olması gerektiğini söylüyor
 
 class TodoUpdate(BaseModel):
@@ -12,6 +22,11 @@ class TodoUpdate(BaseModel):
     description:str | None=None
     completed:bool |None=None
     category_id:int |None = None
+    author_id:int|None = None
+
+
+class CategoriyUpdate(BaseModel):
+    name: str
 
 class CategoryResponse(BaseModel):
     id: int
@@ -26,6 +41,8 @@ class TodoResponse(BaseModel):
     description: str
     completed: bool
     # category_id: int | None
+    author: AuthorResponse | None
+
     category: CategoryResponse | None
 
     model_config = ConfigDict(from_attributes=True)
@@ -33,5 +50,16 @@ class TodoResponse(BaseModel):
 class CategoriyAdd(BaseModel):
     name:str
 
-class CategoriyUpdate(BaseModel):
+class AuthorAdd(BaseModel):
+    id:int
     name:str
+    surname:str
+    isActive:bool
+
+class AuthorUpdate(BaseModel):
+    id:int
+    name:str
+    surname:str
+    isActive:bool
+
+
