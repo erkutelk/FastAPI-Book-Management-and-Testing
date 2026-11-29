@@ -165,9 +165,33 @@ def author_add(author: AuthorAdd, db: Session = Depends(get_db)):
     return authorAdd
 
 @app.get('/author-all', tags=['Kitap Yazar İşlemleri'])
-def get_all_authors(db: Session = Depends(get_db)):
-    authors = db.query(model.Author).all()
+def get_all_authors(
+    search: str | None = Query(None),
+    db: Session = Depends(get_db)
+):
+    query = db.query(model.Author)
+
+    if search:
+        query = query.filter(
+            model.Author.name.ilike(f"%{search}%")
+        )
+
+    authors = query.all()
+
     return authors
+
+@app.get("/author/{author_id}/books")
+def author_books(
+    author_id: int,
+    db: Session = Depends(get_db)
+):
+    books = db.query(model.Todo).filter(
+        model.Todo.author_id == author_id
+    ).all()
+
+    return books
+
+
 
 
 @app.get("/author/{id}",response_model=AuthorResponse,tags=['Kitap Yazar İşlemleri'])
