@@ -1,9 +1,9 @@
-from fastapi import FastAPI,Depends
+from fastapi import FastAPI,Depends,HTTPException
 from database import Base, engine
 import model
 from sqlalchemy.orm import Session
 from database import get_db
-from schemas import TodoUpdate, TodoCreate, CategoriyAdd, CategoriyUpdate, TodoResponse
+from schemas import TodoUpdate, TodoCreate, CategoriyAdd, CategoriyUpdate, TodoResponse,AuthorAdd,AuthorResponse,AuthorUpdate
 
 app = FastAPI()
 Base.metadata.create_all(bind=engine)
@@ -57,8 +57,8 @@ def book_update(todo_id:int,todo:TodoUpdate,db:Session=Depends(get_db)):
     if todo.category_id is not None:
         book.category_id=todo.category_id
 
-    if todo.author is not None:
-        book.author_id=todo.author_id
+    if todo.author_id is not None:
+        book.author_id = todo.author_id
 
     db.commit()
     db.refresh(book)
@@ -82,6 +82,7 @@ def book_delete(todo_id:int,db:Session=Depends(get_db)):
 @app.post('/category-add',tags=["Kitap Kategori İşlemleri"],summary='Kategori Ekle',description='Yeni bir kategori eklemek için kullanılır')
 def category_add(category: CategoriyAdd, db: Session = Depends(get_db)):
     new_category=model.Category(name=category.name)
+    
     db.add(new_category)
     db.commit()
     db.refresh(new_category)
@@ -112,10 +113,7 @@ def category(id:int,db:Session=Depends(get_db)):
     return {"message":"Book Category delete successful"}
 
 @app.patch("/category-update/{category_id}",tags=['Kitap Kategori İşlemleri'],summary="Kitap kategorisi güncelleme",description="Kitap kategorilerini güncellemek için kullanılır")
-def category_update(
-    category_id: int,
-    category: CategoriyUpdate,
-    db: Session = Depends(get_db)
+def category_update(category_id: int,category: CategoriyUpdate,db: Session = Depends(get_db)
 ):
     book_update = db.query(model.Category).filter(
         model.Category.id == category_id
@@ -131,7 +129,7 @@ def category_update(
 
     return book_update
 
-@app.get("/category/{category_id}/book")
+@app.get("/category/{category_id}/book",tags=['Kitap Kategori İşlemleri'])
 def category_book(category_id: int, db: Session = Depends(get_db)):
 
     category = db.query(model.Category).filter(
@@ -142,3 +140,74 @@ def category_book(category_id: int, db: Session = Depends(get_db)):
         return {"message": "Category not found"}
 
     return category.books
+
+@app.post('/author-add',tags=['Kitap Yazar işlemleri'])
+def author_add(author: AuthorAdd, db: Session = Depends(get_db)):
+    authorAdd = model.Author(
+        name=author.name,
+        surname=author.surname,
+        isActive=author.isActive
+    )
+
+    db.add(authorAdd)
+    db.commit()
+    db.refresh(authorAdd)
+
+    return authorAdd
+
+@app.post('/author-all',tags=['Kitap Yazar işlemleri'])
+def author_get(db:Session = Depends(get_db)):
+    deger=db.query(model.Author).all()
+    return deger
+
+
+@app.get("/author/{id}",response_model=AuthorResponse,tags=['Kitap Yazar işlemleri'])
+def author_id(id:int,db:Session = Depends(get_db)):
+    books=db.query(model.Author).filter(model.Author.id==id).first()
+
+
+    if books is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Author not found"
+        )
+
+    return books
+
+@app.patch("/author/{id}/update", response_model=AuthorResponse,tags=['Kitap Yazar işlemleri'])
+def author_update(
+    id: int,
+    author: AuthorUpdate,
+    db: Session = Depends(get_db)
+):
+    books_update = db.query(model.Author).filter(
+        model.Author.id == id
+    ).first()
+
+    if books_update is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Author not found"
+        )
+
+    if author.name is not None:
+        books_update.name = author.name
+
+    if author.surname is not None:
+        books_update.surname = author.surname
+
+    if author.isActive is not None:
+        books_update.isActive = author.isActive
+
+    db.commit()
+    db.refresh(books_update)
+
+    return books_update
+
+@app.delete('/author/delete/{id}')
+def author_delete(id: int, db: Session = Depends(get_db)):
+    author = db.query(model.Author).filter(model.Author.id == id).first()
+
+    if author is None:
+        raise HTTPException(status_code=404, detail="Author not found")
+    db.delete(author)

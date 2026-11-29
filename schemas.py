@@ -51,15 +51,17 @@ class CategoriyAdd(BaseModel):
     name:str
 
 class AuthorAdd(BaseModel):
-    id:int
     name:str
     surname:str
     isActive:bool
 
 class AuthorUpdate(BaseModel):
-    id:int
     name:str
     surname:str
     isActive:bool
 
+class AuthorResponse(BaseModel):
+    name:str
+    surname:str
+    isActive:bool
 
