@@ -45,3 +45,15 @@ def test_category_get_id(category_add, category_get, category_delete):
 
     delete_response = category_delete(categori_add_id)
     assert delete_response.status_code == 200
+
+
+def test_category_search(client,category_delete,category_add):
+    response_add_category=category_add('TEST')
+    assert response_add_category.status_code==200
+
+    response=response_add_category.json()
+    search_category=client.get("/category/3/book")
+    assert search_category.status_code==200
+
+    delete=category_delete(response['id'])
+    assert delete.status_code==200

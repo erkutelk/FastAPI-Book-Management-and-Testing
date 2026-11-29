@@ -83,6 +83,45 @@ def test_book_category_auther(category_add,create_author,create_book,delete_book
     assert category_delete(response_category).status_code==200
     assert auther_delete(response_auther).status_code==200
 
+def test_book_search(client, create_book, category_add, create_author,
+                     delete_book, auther_delete, category_delete):
+
+    response = create_author('naber', 'Denemee', True)
+    assert response.status_code == 200
+
+    deger = category_add('Edebiyat')
+    assert deger.status_code == 200
+
+    response_auther = response.json()['id']
+    response_category = deger.json()['id']
+
+    response_create_book = create_book(
+        'İsimsiz Kahraman',
+        'Kahraman bir adamın dünyası',
+        True,
+        response_auther,
+        response_category
+    )
+
+    assert response_create_book.status_code == 200
+
+    book_id = response_create_book.json()['id']
+
+    search_book = client.get(
+        '/book-all?search=İsimsiz Kahraman'
+    )
+
+    assert search_book.status_code == 200
+
+    books = search_book.json()
+
+    assert len(books) > 0
+    assert books[0]['title'] == 'İsimsiz Kahraman'
+
+    assert delete_book(book_id).status_code == 200
+    assert category_delete(response_category).status_code == 200
+    assert auther_delete(response_auther).status_code == 200
+
 
 
     
