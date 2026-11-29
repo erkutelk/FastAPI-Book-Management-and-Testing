@@ -4,39 +4,9 @@ def test_homepage(client):
     response = client.get("/book-all")
     assert response.status_code == 200
 
-
-@pytest.fixture
-def create_book(client):
-    def _create_book(title:str, description:str, completed:bool,category_id:int=3,author_id:int=4):
-        data={
-        "title": title,
-        "description": description,
-        "category_id": category_id,
-        "completed": completed,
-        "author_id":author_id
-        }
-        response=client.post('/book-add',json=data)
-        return response.json()
-    return _create_book
-
-@pytest.fixture
-def delete_book(client):
-    def _delete_book(book_id:int):
-        response=client.delete(f'/book-delete/{book_id}')
-        return response
-
-    return _delete_book
-
-@pytest.fixture
-def get_book(client):
-    def _get_book(get_book_id):
-        response=client.get(f'/book/{get_book_id}')
-
-        return response
-    return _get_book
-
 def test_book_delete(client,create_book,delete_book):
     book=create_book('Test','Test-description',True)
+    book=book.json()
     assert book['title']=='Test'
     assert book['description']=='Test-description'
     assert book['completed']==True
@@ -44,6 +14,7 @@ def test_book_delete(client,create_book,delete_book):
 
 def test_book_get(create_book, get_book, delete_book):
     book = create_book('Test', 'Test-description', True)
+    book = book.json()
     get_book_id = book['id']
     response = get_book(get_book_id)
 
@@ -62,7 +33,7 @@ def test_book_get(create_book, get_book, delete_book):
 def test_book_update(client, create_book, delete_book):
     book = create_book('test_1', 'test_2', True)
 
-    book_id = book['id']
+    book_id = book.json()['id']
 
     data = {
         "title": "title update",
@@ -84,7 +55,34 @@ def test_book_update(client, create_book, delete_book):
 
 def test_book_delete(client, create_book, delete_book):
     book = create_book('Test', 'Test-description', True)
-
-    response = delete_book(book['id'])
+    book_id=book.json()
+    response = delete_book(book_id['id'])
 
     assert response.status_code == 200
+
+def test_book_category_auther(category_add,create_author,create_book,delete_book,
+    auther_delete,
+    category_delete):
+    response=create_author('naber','Denemee',True)
+    assert response.status_code==200
+
+    deger=category_add('Edebiyat')
+    assert deger.status_code == 200
+
+
+    response_auther=response.json()['id']
+    response_category=deger.json()['id']
+    response_create_book=create_book('İsimsiz Kahraman','Kahraman bir adamın dünyası',True,response_auther,response_category)
+
+    assert response_create_book.status_code == 200
+
+    response_book=response_create_book.json()['id']
+
+
+    assert delete_book(response_book).status_code==200
+    assert category_delete(response_category).status_code==200
+    assert auther_delete(response_auther).status_code==200
+
+
+
+    
