@@ -141,7 +141,7 @@ def category_book(category_id: int, db: Session = Depends(get_db)):
 
     return category.books
 
-@app.post('/author-add',tags=['Kitap Yazar işlemleri'])
+@app.post('/author-add',tags=['Kitap Yazar İşlemleri'])
 def author_add(author: AuthorAdd, db: Session = Depends(get_db)):
     authorAdd = model.Author(
         name=author.name,
@@ -155,13 +155,13 @@ def author_add(author: AuthorAdd, db: Session = Depends(get_db)):
 
     return authorAdd
 
-@app.post('/author-all',tags=['Kitap Yazar işlemleri'])
-def author_get(db:Session = Depends(get_db)):
-    deger=db.query(model.Author).all()
-    return deger
+@app.get('/author-all', tags=['Kitap Yazar İşlemleri'])
+def get_all_authors(db: Session = Depends(get_db)):
+    authors = db.query(model.Author).all()
+    return authors
 
 
-@app.get("/author/{id}",response_model=AuthorResponse,tags=['Kitap Yazar işlemleri'])
+@app.get("/author/{id}",response_model=AuthorResponse,tags=['Kitap Yazar İşlemleri'])
 def author_id(id:int,db:Session = Depends(get_db)):
     books=db.query(model.Author).filter(model.Author.id==id).first()
 
@@ -174,7 +174,7 @@ def author_id(id:int,db:Session = Depends(get_db)):
 
     return books
 
-@app.patch("/author/{id}/update", response_model=AuthorResponse,tags=['Kitap Yazar işlemleri'])
+@app.patch("/author/{id}/update", response_model=AuthorResponse,tags=['Kitap Yazar İşlemleri'])
 def author_update(
     id: int,
     author: AuthorUpdate,
@@ -208,6 +208,10 @@ def author_update(
 def author_delete(id: int, db: Session = Depends(get_db)):
     author = db.query(model.Author).filter(model.Author.id == id).first()
 
-    if author is None:
-        raise HTTPException(status_code=404, detail="Author not found")
+    if not author:
+        raise HTTPException(status_code=404, detail='Author not found')
+
     db.delete(author)
+    db.commit()
+
+    return {'message': 'Author deleted successfully'}
