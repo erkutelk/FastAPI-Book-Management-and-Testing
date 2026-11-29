@@ -1,4 +1,4 @@
-from fastapi import FastAPI,Depends,HTTPException
+from fastapi import FastAPI,Depends,HTTPException,Query
 from database import Base, engine
 import model
 from sqlalchemy.orm import Session
@@ -16,10 +16,19 @@ def book_id(todo__id:int,db:Session = Depends(get_db)):
 
 
 @app.get("/book-all",response_model=list[TodoResponse],summary="Kitapları Listele",description="Veritabanında bulunan tüm kitap kayıtlarını getirir.",tags=["Kitap İşlemleri"])
-def get_todos(db:Session = Depends(get_db)):
-    todos=db.query(model.Todo).all()
-    return todos
+@app.get("/book-all")
+def book_all(
+    search: str | None = Query(None),
+    db: Session = Depends(get_db)
+):
+    query = db.query(model.Todo)
 
+    if search:
+        query = query.filter(
+            model.Todo.title.ilike(f"%{search}%")
+        )
+
+    return query.all()
 
 @app.post("/book-add",tags=["Kitap İşlemleri"],summary='Kitap ekle',description='Veritabanına yeni bir kitap ekle',response_model=TodoResponse)
 def create_todo(todo: TodoCreate, db: Session = Depends(get_db)):
