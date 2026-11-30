@@ -41,3 +41,17 @@ def test_delete_funcation(create_author, auther_delete):
 
     assert response.status_code == 200
 
+def test_search_auther(client, create_author):
+    created_author = create_author('İsim', 'Soyisim', True)
+
+    assert created_author.status_code == 200
+
+    response = client.get("/author-all?search=İsim")
+
+    assert response.status_code == 200
+
+    authors = response.json()
+
+    assert len(authors) > 0
+    assert authors[0]["name"] == "İsim"
+    assert authors[0]["surname"] == "Soyisim"
